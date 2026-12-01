@@ -55,13 +55,28 @@ async function readProblem(response: Response): Promise<ApiError> {
 
 async function ensureCsrf(): Promise<string> {
   if (csrfToken) return csrfToken
-  const response = await fetch(`${API_BASE}/auth/csrf`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: { accept: 'application/json' },
-  })
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}/auth/csrf`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { accept: 'application/json' },
+    })
+  } catch {
+    // A CSP or network failure here must not escape as a raw TypeError,
+    // otherwise the UI can only show a generic unexpected-error message.
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'تعذر الاتصال بالخادم. تحقق من تشغيل الخدمة.' })
+  }
+
   if (!response.ok) throw await readProblem(response)
-  const payload = (await response.json()) as { csrfToken?: string }
+
+  let payload: { csrfToken?: string }
+  try {
+    payload = (await response.json()) as { csrfToken?: string }
+  } catch {
+    throw new ApiError({ status: 502, code: 'CSRF_RESPONSE_INVALID', message: 'استجابة الخادم غير صالحة.' })
+  }
   if (!payload.csrfToken) throw new ApiError({ status: 502, code: 'CSRF_MISSING', message: 'تعذر تهيئة طلب آمن.' })
   csrfToken = payload.csrfToken
   return csrfToken

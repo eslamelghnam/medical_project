@@ -90,4 +90,15 @@ describe('authApi', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
+
+  it('maps a blocked CSRF fetch to a visible network ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+    await expect(authApi.login('admin@synthetic.example', 'password')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'تعذر الاتصال بالخادم. تحقق من تشغيل الخدمة.',
+    })
+  })
 })
