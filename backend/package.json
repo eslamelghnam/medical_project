@@ -1,0 +1,49 @@
+{
+  "name": "eyadaty-pro-backend",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src tests scripts drizzle.config.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit tests/api",
+    "test:integration": "vitest run tests/integration",
+    "db:roles": "tsx src/db/bootstrapRoles.ts",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:status": "tsx src/db/migrate.ts --status",
+    "db:seed": "tsx src/db/seed.ts",
+    "bootstrap:owner": "tsx src/cli/bootstrapOwner.ts",
+    "openapi": "tsx scripts/write-openapi.ts",
+    "openapi:check": "tsx scripts/write-openapi.ts --check"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "16.16.0-beta.19",
+    "oxlint": "^1.90.0",
+    "tsx": "^4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@16.16.0-beta.19": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}

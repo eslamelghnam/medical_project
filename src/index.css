@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Arabic", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: #f8fafc;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.record-print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  button,
+  nav,
+  [role="tablist"],
+  [role="dialog"],
+  .sr-only {
+    display: none !important;
+  }
+
+  .record-print-only {
+    display: block !important;
+    padding: 12mm;
+    font-size: 11pt;
+    line-height: 1.7;
+  }
+
+  .record-print-only h2 {
+    margin: 0 0 6mm;
+    font-size: 16pt;
+  }
+
+  .record-print-only h3 {
+    margin: 6mm 0 2mm;
+    font-size: 12pt;
+  }
+
+  .record-print-only ul {
+    margin: 0 0 4mm;
+    padding-inline-start: 6mm;
+    list-style: disc;
+  }
+
+  .record-print-disclaimer {
+    margin-top: 8mm;
+    border-top: 1px solid #999;
+    padding-top: 3mm;
+    font-size: 9pt;
+  }
+}
