@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AuthProvider } from '../src/auth/AuthContext'
 import type { Me } from '../src/auth/types'
 import { LoginForm } from '../src/components/LoginForm'
-import { resetCsrfCache } from '../src/lib/authApi'
+import { authApi, resetCsrfCache } from '../src/lib/authApi'
 
 const me: Me = {
   scope: 'tenant_staff',
@@ -75,6 +75,10 @@ describe('LoginForm real API integration', () => {
     vi.unstubAllGlobals()
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('shows a generic backend error and does not navigate on wrong credentials', async () => {
     stubApi({ loginStatus: 401, loginBody: undefined, mfaStatus: 200, authenticated: false })
     const onSuccess = vi.fn()
@@ -139,5 +143,23 @@ describe('LoginForm real API integration', () => {
     await user.type(secretInput, '123456')
     await user.click(screen.getByRole('button', { name: /تأكيد التحقق/ }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+  })
+
+  it('preserves an API-shaped error thrown from another module instance', async () => {
+    vi.spyOn(authApi, 'login').mockRejectedValue({
+      status: 401,
+      code: 'CREDENTIALS_INVALID',
+      message: 'بيانات الدخول غير صحيحة.',
+      fieldErrors: {},
+    })
+    const onSuccess = vi.fn()
+    renderForm(onSuccess)
+    const user = userEvent.setup()
+    await fillCredentials(user)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('بيانات الدخول غير صحيحة.')
+    expect(alert).not.toHaveTextContent('حدث خطأ غير متوقع.')
+    expect(onSuccess).not.toHaveBeenCalled()
   })
 })

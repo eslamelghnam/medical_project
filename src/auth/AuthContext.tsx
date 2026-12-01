@@ -1,11 +1,40 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { landingRoute } from './access'
-import type { Me } from './types'
+import type { ApiFieldErrors, Me } from './types'
 import { ApiError, authApi } from '../lib/authApi'
 import { AuthContext, type AuthStatus } from './authContextStore'
 
 function asApiError(error: unknown): ApiError {
-  return error instanceof ApiError ? error : new ApiError({ status: 0, code: 'UNKNOWN', message: 'حدث خطأ غير متوقع.' })
+  if (error instanceof ApiError) return error
+
+  // A duplicated module instance (for example after Vite HMR) can produce an
+  // ApiError-shaped object that fails `instanceof`. Preserve the server's
+  // message instead of replacing every such error with a generic one.
+  if (error && typeof error === 'object') {
+    const candidate = error as {
+      status?: unknown
+      code?: unknown
+      message?: unknown
+      fieldErrors?: unknown
+    }
+    if (
+      typeof candidate.status === 'number' &&
+      typeof candidate.code === 'string' &&
+      typeof candidate.message === 'string'
+    ) {
+      return new ApiError({
+        status: candidate.status,
+        code: candidate.code,
+        message: candidate.message,
+        fieldErrors:
+          candidate.fieldErrors && typeof candidate.fieldErrors === 'object'
+            ? (candidate.fieldErrors as ApiFieldErrors)
+            : {},
+      })
+    }
+  }
+
+  return new ApiError({ status: 0, code: 'UNKNOWN', message: 'حدث خطأ غير متوقع.' })
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
