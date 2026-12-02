@@ -10,6 +10,7 @@ export function createCorsPlugin(allowedOrigins: string[]) {
       if (typeof origin === 'string' && allowed.has(origin)) {
         reply.header('access-control-allow-origin', origin)
         reply.header('access-control-allow-credentials', 'true')
+        reply.header('access-control-expose-headers', 'x-csrf-token, x-request-id')
       }
 
       if (request.method === 'OPTIONS') {

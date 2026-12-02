@@ -127,6 +127,9 @@ function setAuthCookies(reply: FastifyReply, context: AuthContext, token: string
       maxAge: context.config.SESSION_IDLE_MINUTES * 60,
     }),
   ])
+  // Session rotation also rotates the CSRF cookie. Browser clients cannot read
+  // the Set-Cookie value from fetch, so expose the new token explicitly.
+  reply.header('x-csrf-token', csrfToken)
 }
 
 function clearAuthCookies(reply: FastifyReply, context: AuthContext): void {

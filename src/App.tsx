@@ -13,6 +13,7 @@ import { useAuth } from './auth/useAuth'
 import { canAccess, landingRoute } from './auth/access'
 import type { Me } from './auth/types'
 import { LoginPage } from './pages/LoginPage'
+import { MfaEnrollmentScreen } from './components/MfaEnrollmentScreen'
 
 // Route-level chunks: the login shell stays small and clinical/owner surfaces
 // are fetched only after the server confirms the session and permission.
@@ -138,6 +139,11 @@ function AppRoutes() {
   if (status !== 'authenticated' || !me) {
     return <LoginPage onLogin={(authenticated) => navigate(landingRoute(authenticated))} />
   }
+
+  // Privileged accounts (tenant owners and platform admins) must enroll TOTP
+  // before any route is accessible. Without this screen a restored session
+  // would remain on the login route showing the session spinner forever.
+  if (me.mfa.enrollmentRequired) return <MfaEnrollmentScreen />
 
   if (route === 'login') return <LoadingScreen />
 

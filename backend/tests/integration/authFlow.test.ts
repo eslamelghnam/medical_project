@@ -1,6 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { buildTestApp, CookieJar, createPasswordUser, createTenant, deleteJson, getJson, postJson } from './helpers.js'
+import {
+  buildTestApp,
+  CookieJar,
+  createPasswordUser,
+  createTenant,
+  csrfToken,
+  deleteJson,
+  getJson,
+  postJson,
+} from './helpers.js'
 import { startTestDatabase, type TestDatabase } from './pg.js'
 
 const doctorIdentifier = 'doctor.authflow@synthetic.example'
@@ -82,6 +91,43 @@ describe('staff authentication and tenant authorization', () => {
     expect(body.memberships).toHaveLength(1)
     expect(body.memberships[0].tenantId).toBe(tenantId)
     expect(body.activeTenantId).toBeNull()
+  })
+
+  it('rotates the CSRF token on session creation and exposes the replacement', async () => {
+    const jar = new CookieJar()
+    const beforeLogin = await csrfToken(app, jar)
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: {
+        cookie: jar.header(),
+        origin: 'http://127.0.0.1:5173',
+        'x-csrf-token': beforeLogin,
+        'content-type': 'application/json',
+        'user-agent': 'synthetic-test-agent',
+      },
+      payload: JSON.stringify({ identifier: doctorIdentifier, password }),
+    })
+    jar.capture(login)
+    expect(login.statusCode).toBe(200)
+    const rotated = login.headers['x-csrf-token']
+    expect(typeof rotated).toBe('string')
+    expect(rotated).not.toBe(beforeLogin)
+
+    const selected = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/tenant',
+      headers: {
+        cookie: jar.header(),
+        origin: 'http://127.0.0.1:5173',
+        'x-csrf-token': rotated as string,
+        'content-type': 'application/json',
+        'user-agent': 'synthetic-test-agent',
+      },
+      payload: '{}',
+    })
+    expect(selected.statusCode).toBe(200)
+    expect(selected.json()).toMatchObject({ tenantId })
   })
 
   it('blocks tenant context before selection and blocks forged tenant ids', async () => {

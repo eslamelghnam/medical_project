@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, authApi, resetCsrfCache } from '../src/lib/authApi'
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', ...headers },
+  })
 }
 
 describe('authApi', () => {
@@ -49,6 +52,53 @@ describe('authApi', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
     const headers = fetchMock.mock.calls[2]![1]!.headers as Headers
     expect(headers.get('x-csrf-token')).toBe('cached-token')
+  })
+
+  it('adopts a CSRF token rotated by the server during login', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ csrfToken: 'before-login' }))
+      .mockResolvedValueOnce(
+        jsonResponse({ status: 'ok', landing: 'settings' }, 200, { 'x-csrf-token': 'after-login' }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ status: 'ok' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await authApi.login('admin.alpha@synthetic.example', 'Synthetic-Test-Password-2026!')
+    await authApi.logout()
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const headers = fetchMock.mock.calls[2]![1]!.headers as Headers
+    expect(headers.get('x-csrf-token')).toBe('after-login')
+  })
+
+  it('starts and activates TOTP enrollment through CSRF-protected requests', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ csrfToken: 'enroll-csrf' }))
+      .mockResolvedValueOnce(
+        jsonResponse({ secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Eyadaty:owner?secret=JBSWY3DPEHPK3PXP' }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ status: 'ok', recoveryCodes: ['code-one', 'code-two'] }, 200, {
+          'x-csrf-token': 'activated-csrf',
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const enrollment = await authApi.enrollTotp()
+    expect(enrollment.secret).toBe('JBSWY3DPEHPK3PXP')
+    const activation = await authApi.activateTotp('123456')
+    expect(activation.recoveryCodes).toEqual(['code-one', 'code-two'])
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const [enrollUrl, enrollInit] = fetchMock.mock.calls[1]!
+    expect(String(enrollUrl)).toContain('/auth/mfa/totp/enroll')
+    expect((enrollInit!.headers as Headers).get('x-csrf-token')).toBe('enroll-csrf')
+    const [activateUrl, activateInit] = fetchMock.mock.calls[2]!
+    expect(String(activateUrl)).toContain('/auth/mfa/totp/activate')
+    expect((activateInit!.headers as Headers).get('x-csrf-token')).toBe('enroll-csrf')
+    expect(JSON.parse(String(activateInit!.body))).toEqual({ code: '123456' })
   })
 
   it('maps problem+json errors without leaking response secrets', async () => {

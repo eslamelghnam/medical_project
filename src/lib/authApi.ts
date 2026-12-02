@@ -104,6 +104,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'تعذر الاتصال بالخادم. تحقق من تشغيل الخدمة.' })
   }
 
+  // Login, MFA verification, and tenant selection rotate the session and its
+  // CSRF token. Adopt the server-issued replacement before the next mutation.
+  const rotatedCsrf = response.headers.get('x-csrf-token')
+  if (rotatedCsrf) csrfToken = rotatedCsrf
+
   if (!response.ok) {
     const error = await readProblem(response)
     if (error.code === 'CSRF_INVALID' || error.code === 'CSRF_MISSING') resetCsrfCache()
@@ -126,6 +131,20 @@ export const authApi = {
     return apiRequest<{ status: 'ok'; landing?: string }>('/auth/mfa/verify', {
       method: 'POST',
       body: isRecovery ? { challengeId, recoveryCode: secret.trim() } : { challengeId, code: secret.trim() },
+    })
+  },
+
+  async enrollTotp() {
+    return apiRequest<{ secret: string; uri: string; note?: string }>('/auth/mfa/totp/enroll', {
+      method: 'POST',
+      body: {},
+    })
+  },
+
+  async activateTotp(code: string) {
+    return apiRequest<{ status: 'ok'; recoveryCodes: string[] }>('/auth/mfa/totp/activate', {
+      method: 'POST',
+      body: { code },
     })
   },
 
