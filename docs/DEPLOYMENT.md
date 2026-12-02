@@ -24,6 +24,7 @@ Required environment variables:
 | `MIGRATION_DATABASE_URL` | Supabase pooler URL for the migration/admin role |
 | `CORS_ORIGIN` | `https://medical-project.wasmer.app` |
 | `COOKIE_SECURE` | `true` |
+| `COOKIE_SAME_SITE` | `strict` when frontend and API share a site; `none` when they are on different sites |
 | `TRUST_PROXY` | `true` when TLS terminates at the host/proxy |
 | `SESSION_PEPPER` | A fresh long random value |
 | `MFA_ENCRYPTION_KEY` | A fresh 32-byte base64 value |
@@ -32,6 +33,13 @@ Required environment variables:
 
 Keep the database and secret values in the hosting provider's secret manager.
 Never put them in the repository or in a frontend build variable.
+
+If the backend is not on a subdomain of the same registrable site as
+`medical-project.wasmer.app` (for example, a Render or Railway hostname), use
+`COOKIE_SAME_SITE=none` with `COOKIE_SECURE=true`. Browser cookies are then
+sent cross-site, so the API's exact `CORS_ORIGIN` allow-list, Origin validation
+on every mutation, and CSRF double-submit token are mandatory. Keep `strict`
+when the API can be served from a same-site subdomain.
 
 The service exposes:
 
@@ -62,4 +70,6 @@ will keep calling the old API URL.
 4. Login with `admin.alpha@synthetic.example` prompts for TOTP enrollment on
    first use; after enrollment it reaches clinic settings.
 5. Confirm the browser only sends the session cookie to the backend origin and
-   that `Set-Cookie` is marked `Secure`, `HttpOnly`, and `SameSite=Strict`.
+   that `Set-Cookie` is marked `Secure`, `HttpOnly`, and either `SameSite=Strict`
+   (same-site deployment) or `SameSite=None` with CSRF/Origin checks intact
+   (cross-site deployment).

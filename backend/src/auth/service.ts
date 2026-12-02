@@ -113,7 +113,7 @@ function setAuthCookies(reply: FastifyReply, context: AuthContext, token: string
   const options = {
     httpOnly: true,
     secure: context.secureCookies,
-    sameSite: 'Strict' as const,
+    sameSite: context.sameSite,
     path: '/',
     maxAge: context.config.SESSION_IDLE_MINUTES * 60,
   }
@@ -122,7 +122,7 @@ function setAuthCookies(reply: FastifyReply, context: AuthContext, token: string
     serializeCookie(CSRF_COOKIE_NAME, csrfToken, {
       httpOnly: false,
       secure: context.secureCookies,
-      sameSite: 'Strict',
+      sameSite: context.sameSite,
       path: '/',
       maxAge: context.config.SESSION_IDLE_MINUTES * 60,
     }),
@@ -134,8 +134,8 @@ function setAuthCookies(reply: FastifyReply, context: AuthContext, token: string
 
 function clearAuthCookies(reply: FastifyReply, context: AuthContext): void {
   reply.header('set-cookie', [
-    clearCookie(context.sessionCookieName, context.secureCookies),
-    clearCookie(CSRF_COOKIE_NAME, context.secureCookies),
+    clearCookie(context.sessionCookieName, context.secureCookies, context.sameSite),
+    clearCookie(CSRF_COOKIE_NAME, context.secureCookies, context.sameSite),
   ])
 }
 
@@ -215,7 +215,7 @@ export function createAuthService(context: AuthContext) {
         serializeCookie(CSRF_COOKIE_NAME, token, {
           httpOnly: false,
           secure: context.secureCookies,
-          sameSite: 'Strict',
+          sameSite: context.sameSite,
           maxAge: 600,
         }),
       )

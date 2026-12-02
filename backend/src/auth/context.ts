@@ -8,6 +8,7 @@ export type AuthContext = {
   config: Env
   pools: Pools
   secureCookies: boolean
+  sameSite: 'Strict' | 'Lax' | 'None'
   sessionCookieName: string
 }
 
@@ -29,10 +30,13 @@ export type AuthenticatedUser = {
 
 export function createAuthContext(config: Env, pools: Pools): AuthContext {
   const secureCookies = config.COOKIE_SECURE || config.NODE_ENV === 'production'
+  const sameSite =
+    config.COOKIE_SAME_SITE === 'none' ? 'None' : config.COOKIE_SAME_SITE === 'lax' ? 'Lax' : 'Strict'
   return {
     config,
     pools,
     secureCookies,
+    sameSite,
     sessionCookieName: secureCookies ? '__Host-eyadaty_session' : 'eyadaty_session',
   }
 }

@@ -60,6 +60,7 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('strict'),
   SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(72).default(12),
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
@@ -69,11 +70,17 @@ export const envSchema = z.object({
   ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(4).default(1),
   PORTAL_OTP_MODE: z.enum(['disabled', 'test']).default('disabled'),
 }).superRefine((value, context) => {
+  const addIssue = (path: keyof Env, message: string) =>
+    context.addIssue({ code: 'custom', path: [path], message })
+
+  // Browsers reject SameSite=None cookies that are not also Secure.
+  if (value.COOKIE_SAME_SITE === 'none' && !value.COOKIE_SECURE) {
+    addIssue('COOKIE_SAME_SITE', 'COOKIE_SAME_SITE=none requires COOKIE_SECURE=true')
+  }
+
   if (value.NODE_ENV !== 'production') return
 
   const placeholderPattern = /change-me|replace-with|placeholder|example/i
-  const addIssue = (path: keyof Env, message: string) =>
-    context.addIssue({ code: 'custom', path: [path], message })
 
   let corsOrigin: URL | undefined
   try {

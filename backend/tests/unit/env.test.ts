@@ -64,6 +64,11 @@ describe('environment validation', () => {
     expect(envSchema.safeParse({ ...productionEnv(), PORTAL_OTP_MODE: 'test' }).success).toBe(false)
   })
 
+  it('requires secure cookies when SameSite=None is selected', () => {
+    expect(envSchema.safeParse({ ...rawEnv(), COOKIE_SAME_SITE: 'none' }).success).toBe(false)
+    expect(envSchema.safeParse({ ...productionEnv(), COOKIE_SAME_SITE: 'none' }).success).toBe(true)
+  })
+
   it('rejects placeholder database credentials in production', () => {
     expect(
       envSchema.safeParse({

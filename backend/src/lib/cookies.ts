@@ -35,6 +35,10 @@ export function serializeCookie(name: string, value: string, options: CookieOpti
   return attributes.join('; ')
 }
 
-export function clearCookie(name: string, secure: boolean): string {
-  return serializeCookie(name, '', { httpOnly: true, secure, sameSite: 'Strict', maxAge: 0 })
+export function clearCookie(
+  name: string,
+  secure: boolean,
+  sameSite: CookieOptions['sameSite'] = 'Strict',
+): string {
+  return serializeCookie(name, '', { httpOnly: true, secure, sameSite, maxAge: 0 })
 }
