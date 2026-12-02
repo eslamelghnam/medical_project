@@ -11,6 +11,23 @@ export type Pools = {
   migration: Pool
 }
 
+function createPool(connectionString: string, max: number): Pool {
+  const pool = new Pool({
+    connectionString,
+    max,
+    connectionTimeoutMillis: 15_000,
+    idleTimeoutMillis: 30_000,
+    keepAlive: true,
+  })
+  // Managed PostgreSQL poolers (Supabase/Supavisor) can close idle clients.
+  // Without this listener pg emits an unhandled 'error' event and crashes the API.
+  pool.on('error', (error) => {
+    const message = error instanceof Error ? error.message : 'unknown database pool error'
+    process.stderr.write(`database pool idle client error: ${message}\n`)
+  })
+  return pool
+}
+
 export function createPools(options: {
   tenantUrl: string
   platformUrl: string
@@ -18,9 +35,9 @@ export function createPools(options: {
   max: number
 }): Pools {
   return {
-    tenant: new Pool({ connectionString: options.tenantUrl, max: options.max }),
-    platform: new Pool({ connectionString: options.platformUrl, max: options.max }),
-    migration: new Pool({ connectionString: options.migrationUrl, max: 2 }),
+    tenant: createPool(options.tenantUrl, options.max),
+    platform: createPool(options.platformUrl, options.max),
+    migration: createPool(options.migrationUrl, 2),
   }
 }
 
