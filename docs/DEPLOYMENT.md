@@ -48,7 +48,29 @@ The service exposes:
 
 Configure the host health check to use `/api/v1/ready`.
 
-## Frontend
+### Render blueprint
+
+The repository includes `render.yaml` for a Render Docker web service in the
+Frankfurt region. Create a new Render Blueprint from the GitHub repository and
+fill the `sync: false` secrets in the dashboard. The blueprint already sets
+`CORS_ORIGIN=https://medical-project.wasmer.app` and
+`COOKIE_SAME_SITE=none`, because the Render hostname is on a different site from
+`wasmer.app`.
+
+Generate the two application keys locally and paste them into Render (do not
+commit them):
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+Run the command twice: once for `SESSION_PEPPER`, once for
+`MFA_ENCRYPTION_KEY`. The database URL values are the Supabase session-pooler
+URLs already used by the local backend; the password fields must match those
+URLs.
+
+After the first deploy, copy the `onrender.com` URL and set it as the Vite
+`VITE_API_BASE_URL` (with `/api/v1`) in the Wasmer build settings.\n\n## Frontend
 
 The API base URL is compiled into the Vite bundle, so it must be set before the
 Wasmer build:

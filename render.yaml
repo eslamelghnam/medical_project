@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: eyadaty-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ORIGIN
+        value: https://medical-project.wasmer.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SEED_ALLOWED
+        value: "false"
+      - key: PORTAL_OTP_MODE
+        value: disabled
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: TENANT_DB_USER
+        value: eyadaty_tenant_app
+      - key: PLATFORM_DB_USER
+        value: eyadaty_platform_app
+      - key: TENANT_DB_ROLE
+        value: eyadaty_tenant_role
+      - key: PLATFORM_DB_ROLE
+        value: eyadaty_platform_role
+      - key: DATABASE_URL
+        sync: false
+      - key: PLATFORM_DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: TENANT_DB_PASSWORD
+        sync: false
+      - key: PLATFORM_DB_PASSWORD
+        sync: false
+      - key: SESSION_PEPPER
+        sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
