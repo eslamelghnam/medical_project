@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.test-pg
+.env
+.env.*
+!.env.example
+tests
+*.log
+.supabase-*

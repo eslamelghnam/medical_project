@@ -1,0 +1,65 @@
+# Deployment Notes
+
+The frontend is hosted on Wasmer at `https://medical-project.wasmer.app/`. It
+cannot call a backend on `127.0.0.1`; the API must be reachable over HTTPS from
+the public internet.
+
+## Backend
+
+The backend is a standard Node.js 22 Fastify service. A portable Dockerfile is
+provided at `backend/Dockerfile`; any container host that supports a long-running
+HTTP service can run it (Render, Railway, Fly.io, a VPS, etc.).
+
+Build context: `clinic_saas/backend`.
+
+Required environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `PORT` | The port assigned by the host |
+| `DATABASE_URL` | Supabase session-pooler URL for `eyadaty_tenant_app` |
+| `PLATFORM_DATABASE_URL` | Supabase session-pooler URL for `eyadaty_platform_app` |
+| `MIGRATION_DATABASE_URL` | Supabase pooler URL for the migration/admin role |
+| `CORS_ORIGIN` | `https://medical-project.wasmer.app` |
+| `COOKIE_SECURE` | `true` |
+| `TRUST_PROXY` | `true` when TLS terminates at the host/proxy |
+| `SESSION_PEPPER` | A fresh long random value |
+| `MFA_ENCRYPTION_KEY` | A fresh 32-byte base64 value |
+| `SEED_ALLOWED` | `false` |
+| `PORTAL_OTP_MODE` | `disabled` |
+
+Keep the database and secret values in the hosting provider's secret manager.
+Never put them in the repository or in a frontend build variable.
+
+The service exposes:
+
+- `GET /api/v1/health`
+- `GET /api/v1/ready`
+
+Configure the host health check to use `/api/v1/ready`.
+
+## Frontend
+
+The API base URL is compiled into the Vite bundle, so it must be set before the
+Wasmer build:
+
+```text
+VITE_API_BASE_URL=https://<backend-host>/api/v1
+```
+
+The existing `vite.config.ts` also adds the API origin to the generated CSP
+`connect-src`. Rebuild and redeploy the Wasmer app after setting the variable,
+then verify that the deployed HTML references a new asset hash. A stale bundle
+will keep calling the old API URL.
+
+## Verification after deployment
+
+1. `GET https://<backend-host>/api/v1/ready` returns `ready`.
+2. The deployed frontend loads without a CSP `connect-src` violation.
+3. Login with `doctor.alpha@synthetic.example` reaches the doctor dashboard.
+4. Login with `admin.alpha@synthetic.example` prompts for TOTP enrollment on
+   first use; after enrollment it reaches clinic settings.
+5. Confirm the browser only sends the session cookie to the backend origin and
+   that `Set-Cookie` is marked `Secure`, `HttpOnly`, and `SameSite=Strict`.
